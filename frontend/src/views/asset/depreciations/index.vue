@@ -1,0 +1,13 @@
+<template>
+  <section class="content-page business-page">
+    <SearchForm><el-form :model="query" inline><el-form-item label="资产ID"><el-input-number v-model="query.assetId" :min="1" clearable /></el-form-item><el-form-item label="期间"><el-input v-model="query.period" clearable placeholder="2026-06" /></el-form-item><el-form-item><el-button type="primary" @click="loadList">查询</el-button><el-button @click="resetQuery">重置</el-button></el-form-item></el-form></SearchForm>
+    <DataTable v-loading="loading"><div class="table-actions"><el-button v-if="permission.hasPerm('asset:depreciation:calculate')" type="primary" @click="calcVisible=true">手动计提</el-button></div><el-table :data="rows" stripe><el-table-column prop="assetCode" label="资产编码" min-width="150"/><el-table-column prop="assetName" label="资产名称" min-width="170"/><el-table-column prop="period" label="期间" width="110"/><el-table-column prop="originalValue" label="原值" min-width="120"/><el-table-column prop="depreciationAmount" label="本期折旧" min-width="120"/><el-table-column prop="accumulatedDepreciation" label="累计折旧" min-width="120"/><el-table-column prop="netValue" label="净值" min-width="120"/><el-table-column prop="createTime" label="计提时间" min-width="170"/></el-table></DataTable>
+    <el-dialog v-model="calcVisible" title="手动计提折旧" width="460px"><el-form :model="calcForm" label-width="90px"><el-form-item label="期间"><el-input v-model="calcForm.period" placeholder="2026-06" /></el-form-item></el-form><template #footer><el-button @click="calcVisible=false">取消</el-button><el-button type="primary" :loading="saving" @click="calculate">执行计提</el-button></template></el-dialog>
+  </section>
+</template>
+<script setup>
+import { onMounted, reactive, ref } from 'vue'; import { ElMessage } from 'element-plus'; import SearchForm from '../../../components/SearchForm.vue'; import DataTable from '../../../components/DataTable.vue'; import { depreciationApi } from '../../../api/asset/depreciation'; import { usePermissionStore } from '../../../stores/permission'
+const permission=usePermissionStore(); const loading=ref(false); const saving=ref(false); const calcVisible=ref(false); const rows=ref([]); const query=reactive({assetId:undefined,period:''}); const calcForm=reactive({period:''})
+async function loadList(){loading.value=true;try{const data=await depreciationApi.list(query);rows.value=Array.isArray(data)?data:(data?.records||[])}finally{loading.value=false}} function resetQuery(){Object.assign(query,{assetId:undefined,period:''});loadList()} async function calculate(){saving.value=true;try{await depreciationApi.calculate(calcForm);ElMessage.success('计提完成');calcVisible.value=false;loadList()}finally{saving.value=false}}
+onMounted(loadList)
+</script>

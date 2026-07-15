@@ -1,0 +1,27 @@
+# IDE and local tooling
+.idea/
+*.iml
+.codex/
+
+# Build outputs and dependencies
+target/
+frontend/node_modules/
+frontend/dist/
+
+# Runtime data and local artifacts
+uploads/
+backups/
+*.log
+*.stackdump
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+# Local development datasource credentials
+src/main/resources/application-dev.yml
+

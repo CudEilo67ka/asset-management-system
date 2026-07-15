@@ -1,0 +1,73 @@
+:root {
+  color-scheme: dark;
+
+  --bg: #0a0a0a;
+  --background: #0a0a0a;
+  --surface: #0f0f0f;
+  --surface-2: #171717;
+  --surface-3: #1a1a1a;
+  --line: #262626;
+  --line-strong: #333333;
+  --text: #fafafa;
+  --foreground: #fafafa;
+  --muted: #a3a3a3;
+  --muted-foreground: #737373;
+  --subtle: #737373;
+  --accent: #ff3d00;
+  --accent-2: #e03600;
+  --accent-soft: rgba(255, 61, 0, 0.1);
+  --danger: #ff1744;
+  --success: #00c853;
+  --warning: #ffd600;
+
+  --font-sans: Inter, 'Inter Tight', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+  --font-display: 'Inter Tight', Inter, 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+
+  --container-padding: 32px;
+  --topbar-height: 64px;
+  --sidebar-width: 256px;
+  --sidebar-collapsed-width: 76px;
+
+  --el-color-primary: #ff3d00;
+  --el-color-primary-light-3: #ff6a3d;
+  --el-color-primary-light-5: #ff8f6b;
+  --el-color-primary-light-7: rgba(255, 61, 0, 0.28);
+  --el-color-primary-light-8: rgba(255, 61, 0, 0.18);
+  --el-color-primary-light-9: rgba(255, 61, 0, 0.1);
+  --el-color-primary-dark-2: #e03600;
+  --el-color-success: #00c853;
+  --el-color-warning: #ffd600;
+  --el-color-danger: #ff1744;
+  --el-color-error: #ff1744;
+  --el-color-info: #737373;
+  --el-bg-color: #0a0a0a;
+  --el-bg-color-page: #0a0a0a;
+  --el-bg-color-overlay: #171717;
+  --el-fill-color: #171717;
+  --el-fill-color-light: #1a1a1a;
+  --el-fill-color-lighter: #1a1a1a;
+  --el-fill-color-extra-light: #0f0f0f;
+  --el-fill-color-dark: #111111;
+  --el-fill-color-darker: #0a0a0a;
+  --el-border-color: #262626;
+  --el-border-color-light: #262626;
+  --el-border-color-lighter: #333333;
+  --el-border-color-extra-light: #262626;
+  --el-border-color-dark: #333333;
+  --el-border-color-darker: #444444;
+  --el-text-color-primary: #fafafa;
+  --el-text-color-regular: #a3a3a3;
+  --el-text-color-secondary: #737373;
+  --el-text-color-placeholder: #737373;
+  --el-text-color-disabled: #525252;
+  --el-mask-color: rgba(0, 0, 0, 0.76);
+  --el-mask-color-extra-light: rgba(0, 0, 0, 0.45);
+  --el-border-radius-base: 0px;
+  --el-border-radius-small: 0px;
+  --el-border-radius-round: 0px;
+  --el-box-shadow: none;
+  --el-box-shadow-light: none;
+  --el-box-shadow-lighter: none;
+  --el-box-shadow-dark: none;
+}
