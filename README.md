@@ -25,3 +25,9 @@
 - 后端：Spring Boot 3、Java 17、MyBatis-Plus、Spring Security、JWT
 - 数据：MySQL 8、Redis、Flyway
 - 前端：Vue 3、Vite、Pinia、Vue Router、Element Plus
+
+
+## 部分页面预览
+![首页截图](./photo/首页.png)
+![仪表盘截图](./photo/仪表盘.png)
+
