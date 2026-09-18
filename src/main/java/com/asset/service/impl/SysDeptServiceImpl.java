@@ -2,10 +2,9 @@ package com.asset.service.impl;
 
 import com.asset.common.BusinessException;
 import com.asset.dto.sys.SysDeptDTO;
-import com.asset.entity.asset.Asset;
+import com.asset.common.port.AssetReferencePort;
 import com.asset.entity.sys.SysDept;
 import com.asset.entity.sys.SysUser;
-import com.asset.mapper.asset.AssetMapper;
 import com.asset.mapper.sys.SysDeptMapper;
 import com.asset.mapper.sys.SysUserMapper;
 import com.asset.service.sys.SysDeptService;
@@ -26,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> implements SysDeptService {
     private final SysUserMapper userMapper;
-    private final AssetMapper assetMapper;
+    private final AssetReferencePort assetReferencePort;
 
     @Override
     public List<SysDeptVO> treeDepts() {
@@ -65,7 +64,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
         if (userMapper.selectCount(new LambdaQueryWrapper<SysUser>().eq(SysUser::getDeptId, id)) > 0) {
             throw new BusinessException(409, "部门已关联用户，不能删除");
         }
-        if (assetMapper.selectCount(new LambdaQueryWrapper<Asset>().eq(Asset::getDeptId, id)) > 0) {
+        if (assetReferencePort.existsByDepartmentId(id)) {
             throw new BusinessException(409, "部门已关联资产，不能删除");
         }
         removeById(id);

@@ -8,9 +8,10 @@ import com.asset.dto.asset.AssetScrapDisposeDTO;
 import com.asset.dto.asset.AssetScrapQueryDTO;
 import com.asset.entity.asset.Asset;
 import com.asset.entity.asset.AssetScrap;
-import com.asset.entity.sys.SysUser;
+import com.asset.common.port.DirectoryUser;
+import com.asset.common.port.DirectoryPort;
 import com.asset.mapper.asset.AssetScrapMapper;
-import com.asset.mapper.sys.SysUserMapper;
+import com.asset.service.asset.AssetService;
 import com.asset.service.asset.AssetScrapService;
 import com.asset.util.NoGenerator;
 import com.asset.util.SecurityUtils;
@@ -34,8 +35,9 @@ public class AssetScrapServiceImpl extends ServiceImpl<AssetScrapMapper, AssetSc
     private static final int STATUS_REJECTED = 3;
     private static final int STATUS_DISPOSED = 4;
 
-    private final AssetServiceImpl assetService;
-    private final SysUserMapper userMapper;
+    private final AssetService assetService;
+    private final DirectoryPort directoryPort;
+
 
     @Override
     public PageResult<AssetScrapVO> pageScraps(AssetScrapQueryDTO query) {
@@ -79,7 +81,7 @@ public class AssetScrapServiceImpl extends ServiceImpl<AssetScrapMapper, AssetSc
     @Transactional(rollbackFor = Exception.class)
     public void createScrap(AssetScrapCreateDTO dto) {
         Asset asset = assetService.requireAsset(dto.getAssetId());
-        if (asset.getStatus() == AssetServiceImpl.STATUS_SCRAPPED || asset.getStatus() == AssetServiceImpl.STATUS_RETURNING || asset.getStatus() == AssetServiceImpl.STATUS_REPAIRING) {
+        if (asset.getStatus() == AssetService.STATUS_SCRAPPED || asset.getStatus() == AssetService.STATUS_RETURNING || asset.getStatus() == AssetService.STATUS_REPAIRING) {
             throw new BusinessException("当前资产状态不可报废");
         }
         AssetScrap scrap = new AssetScrap();
@@ -103,7 +105,7 @@ public class AssetScrapServiceImpl extends ServiceImpl<AssetScrapMapper, AssetSc
         scrap.setApproveComment(dto.getApproveComment());
         if (dto.getStatus() == STATUS_APPROVED) {
             Asset asset = assetService.requireAsset(scrap.getAssetId());
-            if (asset.getStatus() == AssetServiceImpl.STATUS_SCRAPPED) {
+            if (asset.getStatus() == AssetService.STATUS_SCRAPPED) {
                 throw new BusinessException("资产已报废");
             }
             scrap.setStatus(STATUS_APPROVED);
@@ -128,11 +130,11 @@ public class AssetScrapServiceImpl extends ServiceImpl<AssetScrapMapper, AssetSc
         scrap.setDisposalTime(LocalDateTime.now());
         updateById(scrap);
         Asset asset = assetService.requireAsset(scrap.getAssetId());
-        if (asset.getStatus() == AssetServiceImpl.STATUS_RETURNING || asset.getStatus() == AssetServiceImpl.STATUS_REPAIRING) {
+        if (asset.getStatus() == AssetService.STATUS_RETURNING || asset.getStatus() == AssetService.STATUS_REPAIRING) {
             throw new BusinessException("当前资产状态不可处置报废");
         }
         if (!assetService.updateHolderAndStatus(asset.getAssetId(), asset.getVersion(), asset.getDeptId(), null,
-            AssetServiceImpl.STATUS_SCRAPPED)) {
+            AssetService.STATUS_SCRAPPED)) {
             throw new BusinessException(409, "资产状态已变化，请刷新后重试");
         }
     }
@@ -153,8 +155,8 @@ public class AssetScrapServiceImpl extends ServiceImpl<AssetScrapMapper, AssetSc
             vo.setAssetName(asset.getAssetName());
             vo.setAssetCode(asset.getAssetCode());
         }
-        SysUser user = userMapper.selectById(scrap.getUserId());
-        vo.setUserName(user == null ? null : user.getRealName());
+        DirectoryUser user = directoryPort.findUser(scrap.getUserId());
+        vo.setUserName(user == null ? null : user.realName());
         return vo;
     }
 

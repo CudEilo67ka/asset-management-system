@@ -11,11 +11,19 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import java.util.List;
 
 public interface AssetService extends IService<Asset> {
+    int STATUS_IN_STOCK = 1;
+    int STATUS_IN_USE = 2;
+    int STATUS_REPAIRING = 3;
+    int STATUS_SCRAPPED = 4;
+    int STATUS_RETURNING = 5;
+
     PageResult<AssetVO> pageAssets(AssetQueryDTO query);
 
     PageResult<AssetVO> pageMyAssets(AssetQueryDTO query);
 
     AssetVO getAssetDetail(Long id);
+
+    Asset requireAsset(Long id);
 
     AssetVO getMyAssetDetail(Long id);
 

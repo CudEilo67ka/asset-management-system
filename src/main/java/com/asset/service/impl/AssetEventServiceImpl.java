@@ -2,9 +2,8 @@ package com.asset.service.impl;
 
 import com.asset.common.BusinessException;
 import com.asset.entity.asset.AssetEvent;
-import com.asset.entity.sys.SysOutboxEvent;
+import com.asset.common.port.OutboxEventPort;
 import com.asset.mapper.asset.AssetEventMapper;
-import com.asset.mapper.sys.SysOutboxEventMapper;
 import com.asset.service.asset.AssetEventService;
 import com.asset.util.SecurityUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -18,7 +17,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AssetEventServiceImpl implements AssetEventService {
     private final AssetEventMapper assetEventMapper;
-    private final SysOutboxEventMapper outboxEventMapper;
+    private final OutboxEventPort outboxEventPort;
     private final ObjectMapper objectMapper;
 
     @Override
@@ -43,16 +42,7 @@ public class AssetEventServiceImpl implements AssetEventService {
         payload.put("beforeStatus", beforeStatus);
         payload.put("afterStatus", afterStatus);
         payload.put("data", data == null ? Map.of() : data);
-        SysOutboxEvent outbox = new SysOutboxEvent();
-        outbox.setEventKey(UUID.randomUUID().toString());
-        outbox.setAggregateType("asset");
-        outbox.setAggregateId(String.valueOf(assetId));
-        outbox.setEventType(eventType);
-        outbox.setEventVersion(1);
-        outbox.setPayload(json(payload));
-        outbox.setStatus("PENDING");
-        outbox.setRetryCount(0);
-        outboxEventMapper.insert(outbox);
+        outboxEventPort.publish(UUID.randomUUID().toString(), "asset", String.valueOf(assetId), eventType, 1, payload);
     }
 
     private Long currentUserId() {

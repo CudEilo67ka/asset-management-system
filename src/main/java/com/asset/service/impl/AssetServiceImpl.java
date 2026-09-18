@@ -8,12 +8,11 @@ import com.asset.dto.asset.AssetQueryDTO;
 import com.asset.dto.asset.AssetUpdateDTO;
 import com.asset.entity.asset.Asset;
 import com.asset.entity.asset.AssetCategory;
-import com.asset.entity.sys.SysDept;
-import com.asset.entity.sys.SysUser;
+import com.asset.common.port.DirectoryDepartment;
+import com.asset.common.port.DirectoryPort;
+import com.asset.common.port.DirectoryUser;
 import com.asset.mapper.asset.AssetCategoryMapper;
 import com.asset.mapper.asset.AssetMapper;
-import com.asset.mapper.sys.SysDeptMapper;
-import com.asset.mapper.sys.SysUserMapper;
 import com.asset.service.asset.AssetService;
 import com.asset.service.asset.AssetEventService;
 import com.asset.util.NoGenerator;
@@ -38,15 +37,9 @@ import org.springframework.util.StringUtils;
 @Service
 @RequiredArgsConstructor
 public class AssetServiceImpl extends ServiceImpl<AssetMapper, Asset> implements AssetService {
-    public static final int STATUS_IN_STOCK = 1;
-    public static final int STATUS_IN_USE = 2;
-    public static final int STATUS_REPAIRING = 3;
-    public static final int STATUS_SCRAPPED = 4;
-    public static final int STATUS_RETURNING = 5;
 
     private final AssetCategoryMapper categoryMapper;
-    private final SysDeptMapper deptMapper;
-    private final SysUserMapper userMapper;
+    private final DirectoryPort directoryPort;
     private final AssetEventService assetEventService;
 
     @Override
@@ -91,10 +84,10 @@ public class AssetServiceImpl extends ServiceImpl<AssetMapper, Asset> implements
         Set<Long> userIds = assets.stream().map(Asset::getUserId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
         Map<Long, AssetCategory> categories = categoryIds.isEmpty() ? Map.of() : categoryMapper.selectBatchIds(categoryIds).stream()
             .collect(Collectors.toMap(AssetCategory::getCategoryId, value -> value));
-        Map<Long, SysDept> departments = deptIds.isEmpty() ? Map.of() : deptMapper.selectBatchIds(deptIds).stream()
-            .collect(Collectors.toMap(SysDept::getDeptId, value -> value));
-        Map<Long, SysUser> users = userIds.isEmpty() ? Map.of() : userMapper.selectBatchIds(userIds).stream()
-            .collect(Collectors.toMap(SysUser::getUserId, value -> value));
+        Map<Long, DirectoryDepartment> departments = deptIds.isEmpty() ? Map.of() : directoryPort.findDepartmentsByIds(deptIds).values().stream()
+            .collect(Collectors.toMap(DirectoryDepartment::deptId, value -> value));
+        Map<Long, DirectoryUser> users = userIds.isEmpty() ? Map.of() : directoryPort.findUsersByIds(userIds).values().stream()
+            .collect(Collectors.toMap(DirectoryUser::userId, value -> value));
         return assets.stream().map(asset -> toExportVO(asset, categories, departments, users)).toList();
     }
 
@@ -173,7 +166,8 @@ public class AssetServiceImpl extends ServiceImpl<AssetMapper, Asset> implements
         return update(update);
     }
 
-    Asset requireAsset(Long id) {
+    @Override
+    public Asset requireAsset(Long id) {
         Asset asset = getById(id);
         if (asset == null) {
             throw new BusinessException(404, "资产不存在");
@@ -189,26 +183,26 @@ public class AssetServiceImpl extends ServiceImpl<AssetMapper, Asset> implements
             vo.setCategoryName(category == null ? null : category.getCategoryName());
         }
         if (asset.getDeptId() != null) {
-            SysDept dept = deptMapper.selectById(asset.getDeptId());
-            vo.setDeptName(dept == null ? null : dept.getDeptName());
+            DirectoryDepartment dept = directoryPort.findDepartment(asset.getDeptId());
+            vo.setDeptName(dept == null ? null : dept.deptName());
         }
         if (asset.getUserId() != null) {
-            SysUser user = userMapper.selectById(asset.getUserId());
-            vo.setUserName(user == null ? null : user.getRealName());
+            DirectoryUser user = directoryPort.findUser(asset.getUserId());
+            vo.setUserName(user == null ? null : user.realName());
         }
         return vo;
     }
 
     private AssetVO toExportVO(Asset asset, Map<Long, AssetCategory> categories,
-                               Map<Long, SysDept> departments, Map<Long, SysUser> users) {
+                               Map<Long, DirectoryDepartment> departments, Map<Long, DirectoryUser> users) {
         AssetVO vo = new AssetVO();
         BeanUtils.copyProperties(asset, vo);
         AssetCategory category = asset.getCategoryId() == null ? null : categories.get(asset.getCategoryId());
-        SysDept dept = asset.getDeptId() == null ? null : departments.get(asset.getDeptId());
-        SysUser user = asset.getUserId() == null ? null : users.get(asset.getUserId());
+        DirectoryDepartment dept = asset.getDeptId() == null ? null : departments.get(asset.getDeptId());
+        DirectoryUser user = asset.getUserId() == null ? null : users.get(asset.getUserId());
         vo.setCategoryName(category == null ? null : category.getCategoryName());
-        vo.setDeptName(dept == null ? null : dept.getDeptName());
-        vo.setUserName(user == null ? null : user.getRealName());
+        vo.setDeptName(dept == null ? null : dept.deptName());
+        vo.setUserName(user == null ? null : user.realName());
         return vo;
     }
 

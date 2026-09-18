@@ -158,7 +158,17 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public LoginUser loadLoginUser(Long userId) {
         SysUser user = requireEnabledUser(userId);
-        List<SimpleGrantedAuthority> authorities = listPermissions(userId).stream()
+        List<SysRole> roles = listRoles(userId);
+        Set<String> authorityCodes = new LinkedHashSet<>();
+        roles.stream()
+            .map(SysRole::getRoleCode)
+            .filter(StringUtils::hasText)
+            .forEach(authorityCodes::add);
+        listMenus(roles).stream()
+            .map(SysMenu::getPerms)
+            .filter(StringUtils::hasText)
+            .forEach(authorityCodes::add);
+        List<SimpleGrantedAuthority> authorities = authorityCodes.stream()
             .map(SimpleGrantedAuthority::new)
             .toList();
         return new LoginUser(user.getUserId(), user.getUsername(), user.getRealName(), authorities);

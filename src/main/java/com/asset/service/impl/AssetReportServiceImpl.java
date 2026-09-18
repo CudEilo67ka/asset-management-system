@@ -8,14 +8,14 @@ import com.asset.entity.asset.AssetDepreciation;
 import com.asset.entity.asset.AssetRepair;
 import com.asset.entity.asset.AssetScrap;
 import com.asset.entity.asset.AssetTransfer;
-import com.asset.entity.sys.SysDept;
+import com.asset.common.port.DirectoryDepartment;
+import com.asset.common.port.DirectoryPort;
 import com.asset.mapper.asset.AssetCategoryMapper;
 import com.asset.mapper.asset.AssetDepreciationMapper;
 import com.asset.mapper.asset.AssetMapper;
 import com.asset.mapper.asset.AssetRepairMapper;
 import com.asset.mapper.asset.AssetScrapMapper;
 import com.asset.mapper.asset.AssetTransferMapper;
-import com.asset.mapper.sys.SysDeptMapper;
 import com.asset.service.asset.AssetReportService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import java.math.BigDecimal;
@@ -34,7 +34,7 @@ import org.springframework.util.StringUtils;
 public class AssetReportServiceImpl implements AssetReportService {
     private final AssetMapper assetMapper;
     private final AssetCategoryMapper categoryMapper;
-    private final SysDeptMapper deptMapper;
+    private final DirectoryPort directoryPort;
     private final AssetDepreciationMapper depreciationMapper;
     private final AssetRepairMapper repairMapper;
     private final AssetTransferMapper transferMapper;
@@ -75,17 +75,17 @@ public class AssetReportServiceImpl implements AssetReportService {
     @Override
     public PageResult<Map<String, Object>> dept() {
         List<Asset> assets = assetMapper.selectList(null);
-        Map<Long, SysDept> depts = new HashMap<>();
-        deptMapper.selectList(null).forEach(dept -> depts.put(dept.getDeptId(), dept));
+        Map<Long, DirectoryDepartment> depts = new HashMap<>();
+        directoryPort.findAllDepartments().forEach(dept -> depts.put(dept.deptId(), dept));
         Map<Long, List<Asset>> groups = new LinkedHashMap<>();
         for (Asset asset : assets) {
             groups.computeIfAbsent(asset.getDeptId(), key -> new ArrayList<>()).add(asset);
         }
         List<Map<String, Object>> records = groups.entrySet().stream().map(entry -> {
             Map<String, Object> row = new LinkedHashMap<>();
-            SysDept dept = depts.get(entry.getKey());
+            DirectoryDepartment dept = depts.get(entry.getKey());
             row.put("deptId", entry.getKey());
-            row.put("deptName", dept == null ? "未分配部门" : dept.getDeptName());
+            row.put("deptName", dept == null ? "未分配部门" : dept.deptName());
             row.put("count", entry.getValue().size());
             row.put("value", entry.getValue().stream().map(this::valueOf).reduce(BigDecimal.ZERO, BigDecimal::add));
             return row;

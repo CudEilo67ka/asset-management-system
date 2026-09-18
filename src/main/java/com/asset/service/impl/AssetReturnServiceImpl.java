@@ -7,12 +7,12 @@ import com.asset.dto.asset.AssetReturnCreateDTO;
 import com.asset.dto.asset.AssetReturnQueryDTO;
 import com.asset.entity.asset.Asset;
 import com.asset.entity.asset.AssetReturn;
-import com.asset.entity.sys.SysDept;
-import com.asset.entity.sys.SysUser;
+import com.asset.common.port.DirectoryDepartment;
+import com.asset.common.port.DirectoryPort;
+import com.asset.common.port.DirectoryUser;
 import com.asset.mapper.asset.AssetMapper;
 import com.asset.mapper.asset.AssetReturnMapper;
-import com.asset.mapper.sys.SysDeptMapper;
-import com.asset.mapper.sys.SysUserMapper;
+import com.asset.service.asset.AssetService;
 import com.asset.service.asset.AssetReturnService;
 import com.asset.util.NoGenerator;
 import com.asset.util.SecurityUtils;
@@ -37,10 +37,10 @@ public class AssetReturnServiceImpl extends ServiceImpl<AssetReturnMapper, Asset
     private static final int STATUS_REJECTED = 3;
     private static final int STATUS_CANCELLED = 4;
 
-    private final AssetServiceImpl assetService;
+    private final AssetService assetService;
     private final AssetMapper assetMapper;
-    private final SysUserMapper userMapper;
-    private final SysDeptMapper deptMapper;
+
+    private final DirectoryPort directoryPort;
 
     @Override
     public PageResult<AssetReturnVO> pageReturns(AssetReturnQueryDTO query) {
@@ -61,7 +61,7 @@ public class AssetReturnServiceImpl extends ServiceImpl<AssetReturnMapper, Asset
         if (!userId.equals(asset.getUserId())) {
             throw new BusinessException(403, "无权归还该资产");
         }
-        if (asset.getStatus() != AssetServiceImpl.STATUS_IN_USE) {
+        if (asset.getStatus() != AssetService.STATUS_IN_USE) {
             throw new BusinessException("仅使用中资产可发起归还");
         }
         AssetReturn assetReturn = new AssetReturn();
@@ -72,7 +72,7 @@ public class AssetReturnServiceImpl extends ServiceImpl<AssetReturnMapper, Asset
         assetReturn.setReason(dto.getReason());
         assetReturn.setStatus(STATUS_PENDING);
         save(assetReturn);
-        asset.setStatus(AssetServiceImpl.STATUS_RETURNING);
+        asset.setStatus(AssetService.STATUS_RETURNING);
         assetService.updateById(asset);
     }
 
@@ -90,7 +90,7 @@ public class AssetReturnServiceImpl extends ServiceImpl<AssetReturnMapper, Asset
         assetReturn.setConfirmComment(dto.getConfirmComment());
         updateById(assetReturn);
         if (!assetService.updateHolderAndStatus(asset.getAssetId(), asset.getVersion(), asset.getDeptId(), null,
-            AssetServiceImpl.STATUS_IN_STOCK)) {
+            AssetService.STATUS_IN_STOCK)) {
             throw new BusinessException(409, "资产状态已变化，请刷新后重试");
         }
     }
@@ -108,7 +108,7 @@ public class AssetReturnServiceImpl extends ServiceImpl<AssetReturnMapper, Asset
         assetReturn.setConfirmTime(LocalDateTime.now());
         assetReturn.setConfirmComment(dto.getConfirmComment());
         updateById(assetReturn);
-        asset.setStatus(AssetServiceImpl.STATUS_IN_USE);
+        asset.setStatus(AssetService.STATUS_IN_USE);
         assetService.updateById(asset);
     }
 
@@ -125,7 +125,7 @@ public class AssetReturnServiceImpl extends ServiceImpl<AssetReturnMapper, Asset
         Asset asset = assetService.requireAsset(assetReturn.getAssetId());
         assetReturn.setStatus(STATUS_CANCELLED);
         updateById(assetReturn);
-        asset.setStatus(AssetServiceImpl.STATUS_IN_USE);
+        asset.setStatus(AssetService.STATUS_IN_USE);
         assetService.updateById(asset);
     }
 
@@ -194,13 +194,7 @@ public class AssetReturnServiceImpl extends ServiceImpl<AssetReturnMapper, Asset
         if (!StringUtils.hasText(keyword)) {
             return List.of();
         }
-        return userMapper.selectList(new LambdaQueryWrapper<SysUser>()
-                .like(SysUser::getUsername, keyword)
-                .or()
-                .like(SysUser::getRealName, keyword))
-            .stream()
-            .map(SysUser::getUserId)
-            .toList();
+        return directoryPort.findUserIdsByKeyword(keyword);
     }
 
     private AssetReturnVO toVO(AssetReturn assetReturn) {
@@ -211,10 +205,10 @@ public class AssetReturnServiceImpl extends ServiceImpl<AssetReturnMapper, Asset
             vo.setAssetName(asset.getAssetName());
             vo.setAssetCode(asset.getAssetCode());
         }
-        SysUser user = userMapper.selectById(assetReturn.getUserId());
-        vo.setUserName(user == null ? null : user.getRealName());
-        SysDept dept = deptMapper.selectById(assetReturn.getDeptId());
-        vo.setDeptName(dept == null ? null : dept.getDeptName());
+        DirectoryUser user = directoryPort.findUser(assetReturn.getUserId());
+        vo.setUserName(user == null ? null : user.realName());
+        DirectoryDepartment dept = directoryPort.findDepartment(assetReturn.getDeptId());
+        vo.setDeptName(dept == null ? null : dept.deptName());
         return vo;
     }
 

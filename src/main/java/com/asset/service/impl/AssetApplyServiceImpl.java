@@ -9,13 +9,13 @@ import com.asset.entity.asset.Asset;
 import com.asset.entity.asset.AssetApply;
 import com.asset.entity.asset.AssetApplyItem;
 import com.asset.entity.asset.AssetCategory;
-import com.asset.entity.sys.SysDept;
-import com.asset.entity.sys.SysUser;
+import com.asset.common.port.DirectoryDepartment;
+import com.asset.common.port.DirectoryPort;
+import com.asset.common.port.DirectoryUser;
 import com.asset.mapper.asset.AssetApplyMapper;
 import com.asset.mapper.asset.AssetApplyItemMapper;
 import com.asset.mapper.asset.AssetCategoryMapper;
-import com.asset.mapper.sys.SysDeptMapper;
-import com.asset.mapper.sys.SysUserMapper;
+import com.asset.service.asset.AssetService;
 import com.asset.service.asset.AssetApplyService;
 import com.asset.service.asset.AssetEventService;
 import com.asset.util.NoGenerator;
@@ -43,12 +43,12 @@ public class AssetApplyServiceImpl extends ServiceImpl<AssetApplyMapper, AssetAp
     private static final int STATUS_REJECTED = 3;
     private static final int STATUS_CANCELLED = 4;
 
-    private final AssetServiceImpl assetService;
+    private final AssetService assetService;
     private final AssetApplyItemMapper applyItemMapper;
     private final RedisCoordinator redisCoordinator;
     private final AssetEventService assetEventService;
-    private final SysUserMapper userMapper;
-    private final SysDeptMapper deptMapper;
+
+    private final DirectoryPort directoryPort;
     private final AssetCategoryMapper categoryMapper;
 
     @Override
@@ -71,11 +71,11 @@ public class AssetApplyServiceImpl extends ServiceImpl<AssetApplyMapper, AssetAp
     @Transactional(rollbackFor = Exception.class)
     public void createApply(AssetApplyCreateDTO dto) {
         Long userId = SecurityUtils.currentUserId();
-        SysUser user = userMapper.selectById(userId);
+        DirectoryUser user = directoryPort.findUser(userId);
         AssetApply apply = new AssetApply();
         apply.setApplyNo(NoGenerator.next("AP"));
         apply.setUserId(userId);
-        apply.setDeptId(user == null ? null : user.getDeptId());
+        apply.setDeptId(user == null ? null : user.deptId());
         apply.setCategoryId(dto.getCategoryId());
         apply.setApplyCount(dto.getApplyCount() == null || dto.getApplyCount() < 1 ? 1 : dto.getApplyCount());
         apply.setReason(dto.getReason());
@@ -102,7 +102,7 @@ public class AssetApplyServiceImpl extends ServiceImpl<AssetApplyMapper, AssetAp
             List<Asset> assets = assetService.listByIds(assetIds);
             if (assets.size() != assetIds.size()) throw new BusinessException("部分资产不存在");
             for (Asset asset : assets) {
-                if (asset.getStatus() != AssetServiceImpl.STATUS_IN_STOCK) throw new BusinessException("仅在库资产可分配");
+                if (asset.getStatus() != AssetService.STATUS_IN_STOCK) throw new BusinessException("仅在库资产可分配");
                 if (apply.getCategoryId() != null && !apply.getCategoryId().equals(asset.getCategoryId())) {
                     throw new BusinessException("分配资产分类与申领分类不一致");
                 }
@@ -110,10 +110,10 @@ public class AssetApplyServiceImpl extends ServiceImpl<AssetApplyMapper, AssetAp
             for (Asset asset : assets) {
                 asset.setUserId(apply.getUserId());
                 asset.setDeptId(apply.getDeptId());
-                asset.setStatus(AssetServiceImpl.STATUS_IN_USE);
+                asset.setStatus(AssetService.STATUS_IN_USE);
                 if (!assetService.updateById(asset)) throw new BusinessException(409, "资产状态已变化，请重新审批");
                 assetEventService.recordStatusChange(asset.getAssetId(), "apply.asset-assigned", "asset_apply",
-                    apply.getApplyId(), AssetServiceImpl.STATUS_IN_STOCK, AssetServiceImpl.STATUS_IN_USE,
+                    apply.getApplyId(), AssetService.STATUS_IN_STOCK, AssetService.STATUS_IN_USE,
                     java.util.Map.of("applyId", apply.getApplyId(), "userId", apply.getUserId()));
                 AssetApplyItem item = new AssetApplyItem();
                 item.setApplyId(apply.getApplyId());
@@ -231,22 +231,16 @@ public class AssetApplyServiceImpl extends ServiceImpl<AssetApplyMapper, AssetAp
         if (!StringUtils.hasText(keyword)) {
             return List.of();
         }
-        return userMapper.selectList(new LambdaQueryWrapper<SysUser>()
-                .like(SysUser::getUsername, keyword)
-                .or()
-                .like(SysUser::getRealName, keyword))
-            .stream()
-            .map(SysUser::getUserId)
-            .toList();
+        return directoryPort.findUserIdsByKeyword(keyword);
     }
 
     private AssetApplyVO toVO(AssetApply apply) {
         AssetApplyVO vo = new AssetApplyVO();
         BeanUtils.copyProperties(apply, vo);
-        SysUser user = userMapper.selectById(apply.getUserId());
-        vo.setUserName(user == null ? null : user.getRealName());
-        SysDept dept = deptMapper.selectById(apply.getDeptId());
-        vo.setDeptName(dept == null ? null : dept.getDeptName());
+        DirectoryUser user = directoryPort.findUser(apply.getUserId());
+        vo.setUserName(user == null ? null : user.realName());
+        DirectoryDepartment dept = directoryPort.findDepartment(apply.getDeptId());
+        vo.setDeptName(dept == null ? null : dept.deptName());
         AssetCategory category = categoryMapper.selectById(apply.getCategoryId());
         vo.setCategoryName(category == null ? null : category.getCategoryName());
         if (apply.getAssetId() != null) {

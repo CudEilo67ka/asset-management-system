@@ -1,0 +1,23 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_TEST_HOST:localhost}:${MYSQL_TEST_PORT:3306}/${MYSQL_TEST_DATABASE:asset_management_it}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${MYSQL_TEST_USERNAME:root}
+    password: ${MYSQL_TEST_PASSWORD:123456}
+  flyway:
+    enabled: false
+  data:
+    redis:
+      repositories:
+        enabled: false
+
+asset:
+  upload:
+    path: target/mysql-it-uploads
+  ai:
+    enabled: false
+    provider: disabled
+  backup:
+    path: target/mysql-it-backups
+    mysqldump-path: __missing_mysqldump__
+    timeout-seconds: 2

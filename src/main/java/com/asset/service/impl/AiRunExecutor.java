@@ -87,7 +87,8 @@ public class AiRunExecutor {
             if (!running(runId)) return;
 
             AiPlan plan = null;
-            if (toolResult.riskLevel() == ToolRiskLevel.DRAFT) {
+            if (toolResult.riskLevel() == ToolRiskLevel.DRAFT
+                && "apply.createApprovalDraft".equals(intent.toolName())) {
                 plan = createPlan(run, toolResult);
                 if (!running(runId)) return;
                 eventPublisher.publish(runId, "plan.created", Map.of("planId", plan.getPlanId(), "planNo", plan.getPlanNo()));

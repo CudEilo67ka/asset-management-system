@@ -7,11 +7,11 @@ import com.asset.dto.asset.AssetTransferCreateDTO;
 import com.asset.dto.asset.AssetTransferQueryDTO;
 import com.asset.entity.asset.Asset;
 import com.asset.entity.asset.AssetTransfer;
-import com.asset.entity.sys.SysDept;
-import com.asset.entity.sys.SysUser;
+import com.asset.common.port.DirectoryDepartment;
+import com.asset.common.port.DirectoryPort;
+import com.asset.common.port.DirectoryUser;
 import com.asset.mapper.asset.AssetTransferMapper;
-import com.asset.mapper.sys.SysDeptMapper;
-import com.asset.mapper.sys.SysUserMapper;
+import com.asset.service.asset.AssetService;
 import com.asset.service.asset.AssetTransferService;
 import com.asset.util.NoGenerator;
 import com.asset.util.SecurityUtils;
@@ -35,9 +35,9 @@ public class AssetTransferServiceImpl extends ServiceImpl<AssetTransferMapper, A
     private static final int STATUS_REJECTED = 3;
     private static final int STATUS_EXECUTED = 4;
 
-    private final AssetServiceImpl assetService;
-    private final SysDeptMapper deptMapper;
-    private final SysUserMapper userMapper;
+    private final AssetService assetService;
+    private final DirectoryPort directoryPort;
+
 
     @Override
     public PageResult<AssetTransferVO> pageTransfers(AssetTransferQueryDTO query) {
@@ -89,33 +89,21 @@ public class AssetTransferServiceImpl extends ServiceImpl<AssetTransferMapper, A
         if (!StringUtils.hasText(keyword)) {
             return List.of();
         }
-        return deptMapper.selectList(new LambdaQueryWrapper<SysDept>()
-                .like(SysDept::getDeptName, keyword)
-                .or()
-                .like(SysDept::getDeptCode, keyword))
-            .stream()
-            .map(SysDept::getDeptId)
-            .toList();
+        return directoryPort.findDepartmentIdsByKeyword(keyword);
     }
 
     private List<Long> userIdsByKeyword(String keyword) {
         if (!StringUtils.hasText(keyword)) {
             return List.of();
         }
-        return userMapper.selectList(new LambdaQueryWrapper<SysUser>()
-                .like(SysUser::getUsername, keyword)
-                .or()
-                .like(SysUser::getRealName, keyword))
-            .stream()
-            .map(SysUser::getUserId)
-            .toList();
+        return directoryPort.findUserIdsByKeyword(keyword);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void createTransfer(AssetTransferCreateDTO dto) {
         Asset asset = assetService.requireAsset(dto.getAssetId());
-        if (asset.getStatus() == AssetServiceImpl.STATUS_REPAIRING || asset.getStatus() == AssetServiceImpl.STATUS_RETURNING || asset.getStatus() == AssetServiceImpl.STATUS_SCRAPPED) {
+        if (asset.getStatus() == AssetService.STATUS_REPAIRING || asset.getStatus() == AssetService.STATUS_RETURNING || asset.getStatus() == AssetService.STATUS_SCRAPPED) {
             throw new BusinessException("当前资产状态不可调拨");
         }
         AssetTransfer transfer = new AssetTransfer();
@@ -143,12 +131,12 @@ public class AssetTransferServiceImpl extends ServiceImpl<AssetTransferMapper, A
         transfer.setApproveComment(dto.getApproveComment());
         if (dto.getStatus() == STATUS_APPROVED) {
             Asset asset = assetService.requireAsset(transfer.getAssetId());
-            if (asset.getStatus() == AssetServiceImpl.STATUS_REPAIRING || asset.getStatus() == AssetServiceImpl.STATUS_RETURNING || asset.getStatus() == AssetServiceImpl.STATUS_SCRAPPED) {
+            if (asset.getStatus() == AssetService.STATUS_REPAIRING || asset.getStatus() == AssetService.STATUS_RETURNING || asset.getStatus() == AssetService.STATUS_SCRAPPED) {
                 throw new BusinessException("当前资产状态不可执行调拨");
             }
             asset.setDeptId(transfer.getToDeptId());
             asset.setUserId(transfer.getToUserId());
-            asset.setStatus(transfer.getToUserId() == null ? AssetServiceImpl.STATUS_IN_STOCK : AssetServiceImpl.STATUS_IN_USE);
+            asset.setStatus(transfer.getToUserId() == null ? AssetService.STATUS_IN_STOCK : AssetService.STATUS_IN_USE);
             assetService.updateById(asset);
             transfer.setStatus(STATUS_EXECUTED);
             transfer.setExecuteTime(LocalDateTime.now());
@@ -181,14 +169,14 @@ public class AssetTransferServiceImpl extends ServiceImpl<AssetTransferMapper, A
     }
 
     private void fillDeptAndUser(AssetTransferVO vo, AssetTransfer transfer) {
-        SysDept fromDept = deptMapper.selectById(transfer.getFromDeptId());
-        vo.setFromDeptName(fromDept == null ? null : fromDept.getDeptName());
-        SysDept toDept = deptMapper.selectById(transfer.getToDeptId());
-        vo.setToDeptName(toDept == null ? null : toDept.getDeptName());
-        SysUser fromUser = userMapper.selectById(transfer.getFromUserId());
-        vo.setFromUserName(fromUser == null ? null : fromUser.getRealName());
-        SysUser toUser = userMapper.selectById(transfer.getToUserId());
-        vo.setToUserName(toUser == null ? null : toUser.getRealName());
+        DirectoryDepartment fromDept = directoryPort.findDepartment(transfer.getFromDeptId());
+        vo.setFromDeptName(fromDept == null ? null : fromDept.deptName());
+        DirectoryDepartment toDept = directoryPort.findDepartment(transfer.getToDeptId());
+        vo.setToDeptName(toDept == null ? null : toDept.deptName());
+        DirectoryUser fromUser = directoryPort.findUser(transfer.getFromUserId());
+        vo.setFromUserName(fromUser == null ? null : fromUser.realName());
+        DirectoryUser toUser = directoryPort.findUser(transfer.getToUserId());
+        vo.setToUserName(toUser == null ? null : toUser.realName());
     }
 
     private int page(Integer page) {

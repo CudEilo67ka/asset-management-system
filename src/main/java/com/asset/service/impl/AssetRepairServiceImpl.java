@@ -8,9 +8,10 @@ import com.asset.dto.asset.AssetRepairCreateDTO;
 import com.asset.dto.asset.AssetRepairQueryDTO;
 import com.asset.entity.asset.Asset;
 import com.asset.entity.asset.AssetRepair;
-import com.asset.entity.sys.SysUser;
+import com.asset.common.port.DirectoryUser;
+import com.asset.common.port.DirectoryPort;
 import com.asset.mapper.asset.AssetRepairMapper;
-import com.asset.mapper.sys.SysUserMapper;
+import com.asset.service.asset.AssetService;
 import com.asset.service.asset.AssetRepairService;
 import com.asset.util.NoGenerator;
 import com.asset.util.SecurityUtils;
@@ -33,8 +34,9 @@ public class AssetRepairServiceImpl extends ServiceImpl<AssetRepairMapper, Asset
     private static final int STATUS_REPAIRING = 2;
     private static final int STATUS_COMPLETED = 3;
 
-    private final AssetServiceImpl assetService;
-    private final SysUserMapper userMapper;
+    private final AssetService assetService;
+    private final DirectoryPort directoryPort;
+
 
     @Override
     public PageResult<AssetRepairVO> pageRepairs(AssetRepairQueryDTO query) {
@@ -70,7 +72,7 @@ public class AssetRepairServiceImpl extends ServiceImpl<AssetRepairMapper, Asset
         if (!userId.equals(asset.getUserId())) {
             throw new BusinessException(403, "无权报修该资产");
         }
-        if (asset.getStatus() != AssetServiceImpl.STATUS_IN_USE) {
+        if (asset.getStatus() != AssetService.STATUS_IN_USE) {
             throw new BusinessException("仅使用中资产可报修");
         }
         AssetRepair repair = new AssetRepair();
@@ -91,13 +93,13 @@ public class AssetRepairServiceImpl extends ServiceImpl<AssetRepairMapper, Asset
             throw new BusinessException("仅待受理维修可受理");
         }
         Asset asset = assetService.requireAsset(repair.getAssetId());
-        if (asset.getStatus() != AssetServiceImpl.STATUS_IN_USE) {
+        if (asset.getStatus() != AssetService.STATUS_IN_USE) {
             throw new BusinessException("仅使用中资产可受理维修");
         }
         repair.setStatus(STATUS_REPAIRING);
         repair.setRepairUser(dto.getRepairUser());
         updateById(repair);
-        asset.setStatus(AssetServiceImpl.STATUS_REPAIRING);
+        asset.setStatus(AssetService.STATUS_REPAIRING);
         assetService.updateById(asset);
     }
 
@@ -115,10 +117,10 @@ public class AssetRepairServiceImpl extends ServiceImpl<AssetRepairMapper, Asset
         repair.setCompleteTime(LocalDateTime.now());
         updateById(repair);
         Asset asset = assetService.requireAsset(repair.getAssetId());
-        if (asset.getStatus() != AssetServiceImpl.STATUS_REPAIRING) {
+        if (asset.getStatus() != AssetService.STATUS_REPAIRING) {
             throw new BusinessException("仅维修中资产可完成维修");
         }
-        asset.setStatus(AssetServiceImpl.STATUS_IN_USE);
+        asset.setStatus(AssetService.STATUS_IN_USE);
         assetService.updateById(asset);
     }
 
@@ -176,8 +178,8 @@ public class AssetRepairServiceImpl extends ServiceImpl<AssetRepairMapper, Asset
             vo.setAssetName(asset.getAssetName());
             vo.setAssetCode(asset.getAssetCode());
         }
-        SysUser user = userMapper.selectById(repair.getUserId());
-        vo.setUserName(user == null ? null : user.getRealName());
+        DirectoryUser user = directoryPort.findUser(repair.getUserId());
+        vo.setUserName(user == null ? null : user.realName());
         return vo;
     }
 

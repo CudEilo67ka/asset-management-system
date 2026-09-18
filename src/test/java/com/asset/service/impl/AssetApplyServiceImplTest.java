@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.asset.common.BusinessException;
+import com.asset.common.port.DirectoryPort;
 import com.asset.dto.asset.AssetApplyApproveDTO;
 import com.asset.entity.asset.Asset;
 import com.asset.entity.asset.AssetApply;
@@ -20,10 +21,9 @@ import com.asset.entity.asset.AssetApplyItem;
 import com.asset.infra.redis.RedisCoordinator;
 import com.asset.mapper.asset.AssetApplyItemMapper;
 import com.asset.mapper.asset.AssetCategoryMapper;
-import com.asset.mapper.sys.SysDeptMapper;
-import com.asset.mapper.sys.SysUserMapper;
 import com.asset.security.LoginUser;
 import com.asset.service.asset.AssetEventService;
+import com.asset.service.asset.AssetService;
 import java.time.Duration;
 import java.util.List;
 import java.util.function.Supplier;
@@ -34,7 +34,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 class AssetApplyServiceImplTest {
-    private AssetServiceImpl assetService;
+    private AssetService assetService;
     private AssetApplyItemMapper itemMapper;
     private RedisCoordinator redisCoordinator;
     private AssetEventService eventService;
@@ -42,12 +42,12 @@ class AssetApplyServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        assetService = mock(AssetServiceImpl.class);
+        assetService = mock(AssetService.class);
         itemMapper = mock(AssetApplyItemMapper.class);
         redisCoordinator = mock(RedisCoordinator.class);
         eventService = mock(AssetEventService.class);
         service = spy(new AssetApplyServiceImpl(assetService, itemMapper, redisCoordinator, eventService,
-            mock(SysUserMapper.class), mock(SysDeptMapper.class), mock(AssetCategoryMapper.class)));
+            mock(DirectoryPort.class), mock(AssetCategoryMapper.class)));
         LoginUser user = new LoginUser(99L, "approver", "审批人", List.of());
         SecurityContextHolder.getContext().setAuthentication(
             new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
@@ -75,7 +75,7 @@ class AssetApplyServiceImplTest {
 
         assertThat(apply.getStatus()).isEqualTo(2);
         assertThat(apply.getAssetId()).isEqualTo(101L);
-        assertThat(first.getStatus()).isEqualTo(AssetServiceImpl.STATUS_IN_USE);
+        assertThat(first.getStatus()).isEqualTo(AssetService.STATUS_IN_USE);
         assertThat(second.getStatus()).isEqualTo(AssetServiceImpl.STATUS_IN_USE);
         assertThat(first.getUserId()).isEqualTo(20L);
         verify(itemMapper, times(2)).insert(any(AssetApplyItem.class));

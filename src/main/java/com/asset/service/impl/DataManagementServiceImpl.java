@@ -1,14 +1,11 @@
 package com.asset.service.impl;
 
 import com.asset.common.BusinessException;
+import com.asset.common.port.AssetDataExportPort;
 import com.asset.config.BackupProperties;
-import com.asset.entity.asset.Asset;
-import com.asset.entity.asset.AssetCategory;
 import com.asset.entity.sys.SysBackupJob;
 import com.asset.entity.sys.SysDept;
 import com.asset.entity.sys.SysUser;
-import com.asset.mapper.asset.AssetCategoryMapper;
-import com.asset.mapper.asset.AssetMapper;
 import com.asset.mapper.sys.SysBackupJobMapper;
 import com.asset.mapper.sys.SysDeptMapper;
 import com.asset.mapper.sys.SysUserMapper;
@@ -25,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -41,8 +39,7 @@ public class DataManagementServiceImpl implements DataManagementService {
     private final SysBackupJobMapper backupJobMapper;
     private final BackupJobExecutor backupJobExecutor;
     private final BackupProperties backupProperties;
-    private final AssetMapper assetMapper;
-    private final AssetCategoryMapper categoryMapper;
+    private final AssetDataExportPort assetDataExportPort;
     private final SysUserMapper userMapper;
     private final SysDeptMapper deptMapper;
 
@@ -96,18 +93,16 @@ public class DataManagementServiceImpl implements DataManagementService {
         response.setContentType("application/zip");
         response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + URLEncoder.encode("asset-data-export.zip", StandardCharsets.UTF_8));
         try (ZipOutputStream zip = new ZipOutputStream(response.getOutputStream())) {
-            writeZip(zip, "assets.xlsx", workbook(assetMapper.selectList(null),
-                List.of("assetId", "assetCode", "assetName", "categoryId", "brand", "model", "status"),
-                asset -> java.util.Arrays.asList(asset.getAssetId(), asset.getAssetCode(), asset.getAssetName(), asset.getCategoryId(), asset.getBrand(), asset.getModel(), asset.getStatus())));
+            for (Map.Entry<String, byte[]> entry : assetDataExportPort.exportBusinessData().entrySet()) {
+                writeZip(zip, entry.getKey(), entry.getValue());
+            }
             writeZip(zip, "users.xlsx", workbook(userMapper.selectList(null),
                 List.of("userId", "username", "realName", "deptId", "status"),
                 user -> java.util.Arrays.asList(user.getUserId(), user.getUsername(), user.getRealName(), user.getDeptId(), user.getStatus())));
             writeZip(zip, "departments.xlsx", workbook(deptMapper.selectList(null),
                 List.of("deptId", "deptName", "parentId", "status"),
                 dept -> java.util.Arrays.asList(dept.getDeptId(), dept.getDeptName(), dept.getParentId(), dept.getStatus())));
-            writeZip(zip, "categories.xlsx", workbook(categoryMapper.selectList(null),
-                List.of("categoryId", "categoryCode", "categoryName", "parentId", "status"),
-                category -> java.util.Arrays.asList(category.getCategoryId(), category.getCategoryCode(), category.getCategoryName(), category.getParentId(), category.getStatus())));
+
         } catch (IOException ex) {
             throw new BusinessException(500, "数据导出失败");
         }

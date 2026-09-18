@@ -9,14 +9,14 @@ import com.asset.entity.asset.Asset;
 import com.asset.entity.asset.AssetCategory;
 import com.asset.entity.asset.AssetCheckPlan;
 import com.asset.entity.asset.AssetCheckResult;
-import com.asset.entity.sys.SysDept;
-import com.asset.entity.sys.SysUser;
+import com.asset.common.port.DirectoryDepartment;
+import com.asset.common.port.DirectoryPort;
+import com.asset.common.port.DirectoryUser;
 import com.asset.mapper.asset.AssetCategoryMapper;
 import com.asset.mapper.asset.AssetCheckPlanMapper;
 import com.asset.mapper.asset.AssetCheckResultMapper;
 import com.asset.mapper.asset.AssetMapper;
-import com.asset.mapper.sys.SysDeptMapper;
-import com.asset.mapper.sys.SysUserMapper;
+import com.asset.service.asset.AssetService;
 import com.asset.service.asset.AssetCheckPlanService;
 import com.asset.util.SecurityUtils;
 import com.asset.vo.asset.AssetCheckPlanVO;
@@ -43,8 +43,8 @@ public class AssetCheckPlanServiceImpl extends ServiceImpl<AssetCheckPlanMapper,
     private final AssetMapper assetMapper;
     private final AssetCheckResultMapper resultMapper;
     private final AssetCategoryMapper categoryMapper;
-    private final SysDeptMapper deptMapper;
-    private final SysUserMapper userMapper;
+    private final DirectoryPort directoryPort;
+
 
     @Override
     public PageResult<AssetCheckPlanVO> pagePlans(AssetCheckPlanQueryDTO query) {
@@ -171,11 +171,11 @@ public class AssetCheckPlanServiceImpl extends ServiceImpl<AssetCheckPlanMapper,
             vo.setCategoryName(category == null ? null : category.getCategoryName());
         }
         if (plan.getDeptId() != null) {
-            SysDept dept = deptMapper.selectById(plan.getDeptId());
-            vo.setDeptName(dept == null ? null : dept.getDeptName());
+            DirectoryDepartment dept = directoryPort.findDepartment(plan.getDeptId());
+            vo.setDeptName(dept == null ? null : dept.deptName());
         }
-        SysUser user = userMapper.selectById(plan.getCreateUserId());
-        vo.setCreateUserName(user == null ? null : user.getRealName());
+        DirectoryUser user = directoryPort.findUser(plan.getCreateUserId());
+        vo.setCreateUserName(user == null ? null : user.realName());
         return vo;
     }
 
@@ -187,8 +187,8 @@ public class AssetCheckPlanServiceImpl extends ServiceImpl<AssetCheckPlanMapper,
             vo.setAssetName(asset.getAssetName());
             vo.setAssetCode(asset.getAssetCode());
         }
-        SysUser user = userMapper.selectById(result.getCheckUserId());
-        vo.setCheckUserName(user == null ? null : user.getRealName());
+        DirectoryUser user = directoryPort.findUser(result.getCheckUserId());
+        vo.setCheckUserName(user == null ? null : user.realName());
         return vo;
     }
 
